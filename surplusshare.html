@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SurplusShare: share leftover food with people nearby</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9f8f1;--tx:#0f2a24;--mu:#46645c;--gl:rgba(255,255,255,.5);--bd:rgba(255,255,255,.85);--sh:rgba(20,80,70,.28);--a:#0b7f59;--t:#0a6f8c;--b:#f0701a;--c:#7a6af0;--y:#d99a00;--bt:#fff;--in:rgba(255,255,255,.55);--o:.5;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07182a;--tx:#e8fbf4;--mu:#9ab8b2;--gl:rgba(255,255,255,.07);--bd:rgba(255,255,255,.17);--sh:rgba(0,0,0,.5);--a:#3ddc97;--t:#22c7e8;--b:#ff8a3d;--c:#8b7bff;--y:#ffc94d;--bt:#032a1f;--in:rgba(255,255,255,.08);--o:.45}}
+:root[data-theme="dark"]{--bg:#07182a;--tx:#e8fbf4;--mu:#9ab8b2;--gl:rgba(255,255,255,.07);--bd:rgba(255,255,255,.17);--sh:rgba(0,0,0,.5);--a:#3ddc97;--t:#22c7e8;--b:#ff8a3d;--c:#8b7bff;--y:#ffc94d;--bt:#032a1f;--in:rgba(255,255,255,.08);--o:.45}
+html{scroll-behavior:smooth;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 64px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 'Figtree',system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--gl);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+h1,h2,h3,.brand,.avg b{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,6.2vw,74px);font-weight:800;letter-spacing:-.035em}
+h2{font-size:clamp(30px,4.4vw,52px);font-weight:800;letter-spacing:-.03em;margin-bottom:12px}
+h2.s{font-size:clamp(24px,3.2vw,34px);margin:60px 0 20px}
+h3{font-size:24px;font-weight:600;letter-spacing:-.02em;margin-bottom:6px}
+p{margin:0 0 12px}.mu{color:var(--mu)}
+.wrap{max-width:1120px;margin:auto;padding:0 20px}
+section{padding:56px 0}
+
+/* background, scroll-reactive */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;filter:hue-rotate(calc(var(--sy,0)*.03deg))}
+.bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:var(--o);translate:0 calc(var(--sy,0)*var(--k)*-1px);animation:bl 16s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:46vmax;height:46vmax;left:-12vmax;top:-10vmax;background:var(--a);--k:.12}
+.bg i:nth-child(2){width:40vmax;height:40vmax;right:-10vmax;top:18vh;background:var(--b);--k:.2;animation-delay:-5s}
+.bg i:nth-child(3){width:44vmax;height:44vmax;left:25vw;bottom:-18vmax;background:var(--c);--k:.08;animation-delay:-9s}
+
+/* glass */
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%),var(--gl);border:1px solid var(--bd);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-radius:26px;box-shadow:0 24px 50px -22px var(--sh),inset 0 1px 0 rgba(255,255,255,.35)}
+.pad{padding:26px}
+
+/* nav */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:var(--gl);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--bd)}
+nav::after{content:"";position:absolute;left:0;bottom:-1px;height:3px;width:100%;background:linear-gradient(90deg,var(--a),var(--y),var(--b));transform:scaleX(var(--p,0));transform-origin:left}
+.brand{font-size:20px;font-weight:800}
+.links a{padding:8px 13px;border-radius:99px;font-weight:500}.links a:hover{background:var(--in)}
+
+/* hero + 3D */
+.hero,.two,.g3{perspective:1200px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;min-height:calc(100svh - 130px)}
+.lead{font-size:19px;max-width:46ch;margin-top:18px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 20px}
+.pill{display:inline-block;padding:9px 18px;border-radius:99px;font-weight:500}
+.pill b{color:var(--a);font-size:18px}
+.scene{position:relative;perspective:1000px;display:grid;place-items:center;height:400px}
+.cw{transform-style:preserve-3d;transform:rotateX(calc(-16deg + var(--my,0)*-18deg)) rotateY(calc(var(--sy,0)*.25deg + var(--mx,0)*26deg));transition:transform .2s ease-out}
+.cube{position:relative;width:170px;height:170px;transform-style:preserve-3d;animation:spin 22s linear infinite}
+.cube b{position:absolute;inset:0;display:grid;place-items:center;font-size:62px;border-radius:24px;border:1px solid rgba(255,255,255,.6);background:linear-gradient(135deg,rgba(255,255,255,.38),rgba(255,255,255,.06));box-shadow:inset 0 0 40px rgba(255,255,255,.18),0 0 34px color-mix(in srgb,var(--a) 40%,transparent);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.cube b:nth-child(1){transform:translateZ(85px)}.cube b:nth-child(2){transform:rotateY(90deg) translateZ(85px)}.cube b:nth-child(3){transform:rotateY(180deg) translateZ(85px)}.cube b:nth-child(4){transform:rotateY(-90deg) translateZ(85px)}.cube b:nth-child(5){transform:rotateX(90deg) translateZ(85px)}.cube b:nth-child(6){transform:rotateX(-90deg) translateZ(85px)}
+.fl{position:absolute;padding:8px 14px;border-radius:99px;font-size:14px;font-weight:600;animation:fl 6s ease-in-out infinite;animation-delay:var(--d,0s)}
+
+/* reveal */
+.rv{opacity:0;translate:0 40px;scale:.96;transition:opacity .8s var(--d,0s),translate .8s var(--d,0s) cubic-bezier(.2,.8,.2,1),scale .8s var(--d,0s),rotate .8s var(--d,0s),transform .2s ease-out}
+.glass.rv{rotate:x 14deg}
+.rv.in{opacity:1;translate:0 0;scale:1;rotate:x 0deg}
+
+/* controls */
+.btn{display:inline-block;border:0;cursor:pointer;padding:13px 24px;border-radius:99px;font:600 15px 'Figtree',system-ui,sans-serif;color:var(--bt);background:linear-gradient(135deg,var(--a),var(--t));box-shadow:0 12px 28px -10px var(--a);transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-3px) scale(1.03)}
+.btn.ghost{background:var(--in);color:var(--tx);border:1px solid var(--bd);box-shadow:none}
+.btn.sm{padding:9px 16px;font-size:14px;white-space:nowrap}
+label{display:block;margin-top:12px;font-size:13px;font-weight:600;color:var(--mu)}
+input,textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:12px 14px;border-radius:14px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font:inherit}
+::placeholder{color:var(--mu);opacity:.8}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chip{display:inline-block;padding:3px 11px;border-radius:99px;background:var(--in);border:1px solid var(--bd);font-size:13px;color:var(--mu)}
+
+/* share section */
+.two{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;margin-top:26px;align-items:start}
+.col{display:grid;gap:22px}
+.map{position:relative;height:150px;margin:16px 0 6px;border-radius:18px;overflow:hidden;border:1px solid var(--bd);background:linear-gradient(var(--bd) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,var(--bd) 1px,transparent 1px) 0 0/34px 34px,radial-gradient(circle at 28% 30%,color-mix(in srgb,var(--a) 35%,transparent),transparent 55%),radial-gradient(circle at 75% 70%,color-mix(in srgb,var(--b) 35%,transparent),transparent 55%)}
+.pin{position:absolute;font-style:normal;font-size:22px;transform:translate(-50%,-100%);animation:bob 2s ease-in-out infinite}
+.pin::after{content:"";position:absolute;left:50%;bottom:-3px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--b);opacity:.55;z-index:-1;animation:ping 2s infinite}
+.pin.off{filter:grayscale(1);opacity:.45;animation:none}.pin.off::after{display:none}
+.item{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:14px 16px;margin-top:10px;border-radius:18px;background:var(--in);border:1px solid var(--bd)}
+.item small{display:block;color:var(--mu);font-size:13px;line-height:1.45}
+.item.fresh{animation:pop .6s both}
+
+/* feedback */
+.st button{background:none;border:0;font-size:28px;cursor:pointer;color:var(--mu);opacity:.4;padding:0 2px}
+.st button.on{color:var(--b);opacity:1}
+.sr,.stars{color:var(--b);letter-spacing:2px}
+.cm{padding:12px 0 0;margin-top:14px;border-top:1px solid var(--bd)}
+.avg{display:flex;align-items:baseline;gap:12px}.avg b{font-size:56px;font-weight:800}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0}
+.bar i{flex:1;height:8px;border-radius:9px;background:var(--in);overflow:hidden}
+.bar u{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--y));transition:width .8s}
+.sg{display:flex;gap:12px;align-items:center;margin:9px 0}
+.up{border:1px solid var(--bd);background:var(--in);color:var(--tx);border-radius:12px;padding:6px 11px;cursor:pointer;font:600 13px 'Figtree',sans-serif}
+.up.on{background:var(--a);color:var(--bt)}
+.row2{display:flex;gap:10px;margin-top:12px}.row2 input{margin:0}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--bt);background:linear-gradient(135deg,var(--a),var(--t));flex:none}
+.who{display:flex;gap:12px;align-items:center;margin-top:14px}.who small{display:block;color:var(--mu)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));translate:-50% 30px;opacity:0;pointer-events:none;padding:12px 22px;border-radius:99px;z-index:30;transition:.4s;max-width:90vw;text-align:center}
+.toast.on{opacity:1;translate:-50% 0}
+footer{padding:30px 20px 60px;font-size:14px}
+
+@keyframes spin{to{transform:rotateX(360deg) rotateY(360deg)}}
+@keyframes bl{to{transform:translate(40px,-30px) scale(1.15)}}
+@keyframes fl{50%{translate:0 -14px}}
+@keyframes ping{to{scale:2.6;opacity:0}}
+@keyframes bob{50%{translate:0 -5px}}
+@keyframes pop{from{opacity:0;scale:.9;translate:0 -12px}}
+@media(max-width:860px){.hero,.two{grid-template-columns:1fr}.hero{min-height:0}.scene{height:320px}.links a{padding:8px 9px}nav{padding:10px 14px}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+<nav><a class="brand" href="#home">🍲 SurplusShare</a><div class="links"><a href="#home">Home</a><a href="#share">Share</a><a href="#feedback">Feedback</a></div></nav>
+
+<section id="home"><div class="wrap">
+ <div class="hero">
+  <div>
+   <h1 class="rv">Don’t bin good food. Share it with someone nearby.</h1>
+   <p class="lead mu rv">Restaurants and event hosts post leftover food in seconds. NGOs and neighbours claim it while it’s still fresh.</p>
+   <div class="cta rv"><a class="btn" href="#share">Post leftover food</a><a class="btn ghost" href="#share">Claim food nearby</a></div>
+   <span class="pill glass rv">🍽 <b id="sM" data-v="0">0</b> meals rescued so far</span>
+  </div>
+  <div class="scene">
+   <div class="cw"><div class="cube"><b>🍲</b><b>🥗</b><b>🍞</b><b>🍛</b><b>🍎</b><b>🥕</b></div></div>
+   <span class="fl glass" style="top:8%;left:0">📍 2 min away</span>
+   <span class="fl glass" style="top:46%;right:0;--d:-3s">✅ Claimed by Hope Kitchen</span>
+   <span class="fl glass" style="bottom:6%;left:6%;--d:-6s">🍛 40 servings ready</span>
+  </div>
+ </div>
+ <h2 class="s rv">What people say about SurplusShare</h2>
+ <div class="g3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px">
+  <div class="glass pad tilt rv"><div class="stars">★★★★★</div><p>“We posted our wedding leftovers in two minutes. An NGO collected everything within the hour.”</p><div class="who"><i class="av">M</i><span>Meera K.<small>Banquet manager</small></span></div></div>
+  <div class="glass pad tilt rv"><div class="stars">★★★★★</div><p>“The map and one-tap claim made pickups simple. We fed 60 families last weekend.”</p><div class="who"><i class="av">H</i><span>Hope Kitchen<small>NGO volunteer lead</small></span></div></div>
+  <div class="glass pad tilt rv"><div class="stars">★★★★☆</div><p>“Clean, fast and friendly. Pickup alerts by SMS would make it perfect.”</p><div class="who"><i class="av">D</i><span>Daniel R.<small>Neighbour and volunteer</small></span></div></div>
+ </div>
+</div></section>
+
+<section id="share"><div class="wrap">
+ <h2 class="rv">Post leftovers. Claim them fast.</h2>
+ <p class="mu rv" style="max-width:58ch">Hosts say what is left and where to collect it. NGOs and people nearby claim it before it goes to waste.</p>
+ <div class="two">
+  <form id="f" class="glass pad rv">
+   <h3>🍽 Restaurants and events</h3><p class="mu">Add the food and the pickup location.</p>
+   <label>Restaurant or event name<input name="org" required placeholder="Spice Garden"></label>
+   <label>Food available<input name="food" required placeholder="Veg biryani and dal"></label>
+   <div class="row"><label>Servings<input name="n" type="number" min="1" value="20" required></label><label>Collect by<input name="by" type="time" required></label></div>
+   <label>Pickup location<input name="loc" required placeholder="Street, area, landmark"></label>
+   <button class="btn" style="margin-top:20px;width:100%">Post food</button>
+  </form>
+  <div class="glass pad rv">
+   <h3>🤝 NGOs and people</h3><p class="mu">Claim what you can collect. Available now: <b id="sO" data-v="0">0</b></p>
+   <label>Your name or NGO<input id="who" placeholder="Hope Kitchen"></label>
+   <div class="map" id="pins"></div>
+   <div id="list"></div>
+  </div>
+ </div>
+</div></section>
+
+<section id="feedback"><div class="wrap">
+ <h2 class="rv">Tell us how it went</h2>
+ <p class="mu rv">Leave a comment, read the review summary and vote on what we build next.</p>
+ <div class="two">
+  <div class="glass pad rv">
+   <h3>💬 Comments</h3>
+   <div class="st" id="st" aria-label="Your rating"></div>
+   <label>Your name<input id="cn" placeholder="Your name"></label>
+   <label>Comment<textarea id="ct" rows="3" placeholder="What worked? What was confusing?"></textarea></label>
+   <button class="btn sm" id="cb" type="button" style="margin-top:14px">Post comment</button>
+   <div id="cl"></div>
+  </div>
+  <div class="col">
+   <div class="glass pad tilt rv">
+    <h3>⭐ Brief review</h3>
+    <div class="avg"><b id="av">0</b><span class="mu" id="avs"></span></div>
+    <div id="bars"></div>
+    <p class="mu" style="margin-top:12px">Easy to follow and quick to use. People love one-tap claiming. The top requests are live GPS and pickup alerts.</p>
+   </div>
+   <div class="glass pad rv">
+    <h3>💡 Suggestions for improvement</h3>
+    <div id="sg"></div>
+    <div class="row2"><input id="si" placeholder="Suggest a feature"><button class="btn sm" id="sb" type="button">Add suggestion</button></div>
+   </div>
+  </div>
+ </div>
+</div></section>
+<footer class="wrap mu">Built for a hackathon. Listings, reviews and comments are sample data that stay in this browser tab.</footer>
+<div class="toast glass" id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=document.documentElement;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>{const[h,m]=t.split(':');return(h%12||12)+':'+m+(h<12?' AM':' PM')};
+function count(el,to){const f=+el.dataset.v||0,t0=performance.now();el.dataset.v=to;(function k(t){const p=Math.min(1,(t-t0)/1100);el.textContent=Math.round(f+(to-f)*(1-Math.pow(1-p,3))).toLocaleString('en-US');if(p<1)requestAnimationFrame(k)})(t0)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)}
+
+/* food listings */
+let meals=1240,nid=3;
+const items=[
+{id:0,org:'Spice Garden',food:'Veg biryani and dal',n:40,loc:'12 Market Road',by:'9:30 PM'},
+{id:1,org:'Grand Hall wedding',food:'Buffet leftovers in sealed trays',n:120,loc:'Lakeview Banquet, Gate 2',by:'11:00 PM'},
+{id:2,org:'Bake Haven',food:'Fresh bread and pastries',n:25,loc:'4 Station Street',by:'8:00 PM'}];
+function draw(){
+ $('#list').innerHTML=items.map(i=>`<div class="item${i.fresh?' fresh':''}"><div><b>${esc(i.food)}</b> <span class="chip">${i.n} servings</span><small>${esc(i.org)}</small><small>📍 ${esc(i.loc)}</small><small>⏰ Collect by ${esc(i.by)}</small></div>${i.c?`<span class="chip">Claimed by ${esc(i.c)}</span>`:`<button class="btn sm" data-id="${i.id}">Claim</button>`}</div>`).join('');
+ $('#pins').innerHTML=items.map(i=>`<i class="pin${i.c?' off':''}" style="left:${12+i.id*37%76}%;top:${28+i.id*53%55}%">📍</i>`).join('');
+ items.forEach(i=>delete i.fresh);count($('#sO'),items.filter(i=>!i.c).length)}
+$('#f').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));items.unshift({id:nid++,org:d.org,food:d.food,n:+d.n,loc:d.loc,by:fmt(d.by),fresh:1});e.target.reset();draw();toast('Food posted. Nearby NGOs can claim it now.');$('#list').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('#list').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;const i=items.find(x=>x.id==b.dataset.id);i.c=$('#who').value.trim()||'a neighbour';meals+=i.n;count($('#sM'),meals);draw();toast('Claimed. Collect it by '+i.by+'.')};
+
+/* comments, review, suggestions */
+const cm=[{n:'Meera K.',r:5,t:'We posted our reception leftovers in two minutes and an NGO collected them within the hour.'},{n:'Hope Kitchen',r:5,t:'The map and the one-tap claim make pickups simple.'},{n:'Daniel R.',r:4,t:'Smooth and good looking. Please add pickup alerts by SMS.'}];
+let rate=5;
+$('#st').innerHTML=[1,2,3,4,5].map(k=>`<button type="button" data-k="${k}" aria-label="${k} stars">★</button>`).join('');
+const paint=()=>$$('#st button').forEach(b=>b.classList.toggle('on',+b.dataset.k<=rate));
+$('#st').onclick=e=>{const b=e.target.closest('button');if(b){rate=+b.dataset.k;paint()}};
+function drawC(){
+ $('#cl').innerHTML=cm.slice().reverse().map(c=>`<div class="cm"><b>${esc(c.n)}</b> <span class="sr">${'★'.repeat(c.r)+'☆'.repeat(5-c.r)}</span><p>${esc(c.t)}</p></div>`).join('');
+ $('#av').textContent=(cm.reduce((a,c)=>a+c.r,0)/cm.length).toFixed(1);$('#avs').textContent='from '+cm.length+' reviews';
+ $('#bars').innerHTML=[5,4,3,2,1].map(k=>{const q=cm.filter(c=>c.r==k).length;return`<div class="bar">${k}★<i><u style="width:${q/cm.length*100}%"></u></i>${q}</div>`}).join('')}
+$('#cb').onclick=()=>{const t=$('#ct').value.trim();if(!t){toast('Write a comment before posting.');return}cm.push({n:$('#cn').value.trim()||'Guest',r:rate,t});$('#ct').value='';drawC();toast('Comment posted.')};
+const sg=[{t:'Live GPS and real distances',v:42},{t:'Pickup alerts by SMS and WhatsApp',v:35},{t:'Food-safety checklist on every listing',v:28},{t:'Verified NGO badges',v:21},{t:'More languages',v:17}];
+function drawS(){$('#sg').innerHTML=sg.map((s,i)=>`<div class="sg"><button class="up${s.d?' on':''}" data-i="${i}" aria-label="Upvote">▲ ${s.v}</button><span>${esc(s.t)}</span></div>`).join('')}
+$('#sg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=sg[b.dataset.i];if(!s.d){s.d=1;s.v++;drawS()}};
+$('#sb').onclick=()=>{const v=$('#si').value.trim();if(!v){toast('Type a suggestion first.');return}sg.push({t:v,v:1,d:1});$('#si').value='';drawS();toast('Suggestion added.')};
+
+/* scroll effects: progress bar, parallax, hue shift, 3D cube */
+let tk=0;const onScroll=()=>{tk=0;const y=scrollY,h=R.scrollHeight-innerHeight;R.style.setProperty('--sy',y);R.style.setProperty('--p',h>0?y/h:0)};
+addEventListener('scroll',()=>{if(!tk)tk=requestAnimationFrame(onScroll)},{passive:true});
+$('.hero').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=e.currentTarget.getBoundingClientRect(),s=$('.scene');s.style.setProperty('--mx',(e.clientX-r.left)/r.width-.5);s.style.setProperty('--my',(e.clientY-r.top)/r.height-.5)});
+/* reveal on scroll */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+$$('.rv').forEach((el,i)=>{el.style.setProperty('--d',(i%4)*.1+'s');io.observe(el)});
+/* 3D tilt cards */
+$$('.tilt').forEach(c=>{c.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(800px) rotateX(${-y*10}deg) rotateY(${x*12}deg)`});c.addEventListener('pointerleave',()=>c.style.transform='')});
+
+draw();drawC();drawS();paint();onScroll();count($('#sM'),meals);
+</script>
+</body>
+</html>
